@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Taking Test{% endblock %}
+
+{% block extra_head %}
+<style>
+    .timer-warning {
+        color: #dc2626;
+        animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <!-- Test Header -->
+    <div class="bg-white rounded-xl shadow-md p-4 mb-6 sticky top-16 z-10 border-l-4 border-blue-500">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="text-xl font-bold">{{ test.title }}</h2>
+                <p class="text-sm text-gray-500">{{ test.description }}</p>
+            </div>
+            <div class="flex items-center space-x-6">
+                <div class="text-center">
+                    <p class="text-sm text-gray-500">Time Left</p>
+                    <p class="text-2xl font-bold text-red-600 timer" id="timer">00:00</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-sm text-gray-500">Progress</p>
+                    <p class="text-lg font-bold"><span id="answered">0</span>/{{ total_questions }}</p>
+                </div>
+                <button id="submitTestBtn" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition">
+                    <i class="fas fa-check mr-2"></i>Submit
+                </button>
+            </div>
+        </div>
+        <!-- Progress Bar -->
+        <div class="mt-2 w-full bg-gray-200 rounded-full h-2">
+            <div id="progressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- Questions -->
+    <form id="testForm" method="POST" action="{% url 'submit_test' test.id %}">
+        {% csrf_token %}
+        
+        {% for section in sections %}
+            <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">{{ section.name }}</h3>
+                
+                {% for question in section.questions.all %}
+                    <div class="question-item border-b last:border-b-0 py-4" data-question-id="{{ question.id }}">
+                        <p class="font-medium text-gray-800 mb-3">
+                            {{ forloop.counter }}. {{ question.question_text }}
+                            <span class="text-sm text-gray-500 font-normal">({{ question.marks }} mark{{ question.marks|pluralize }})</span>
+                        </p>
+                        
+                        <div class="space-y-2 ml-4">
+                            {% for option in question.options.all %}
+                                <label class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition">
+                                    <input type="radio" 
+                                           name="question_{{ question.id }}" 
+                                           value="{{ option.id }}"
+                                           class="w-4 h-4 text-blue-600 cursor-pointer"
+                                           data-question="{{ question.id }}">
+                                    <span class="text-gray-700">{{ option.option_text }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </form>
+</div>
+
+<script>
+    // Timer
+    let timeLeft = {{ test.duration }} * 60;
+    const timerElement = document.getElementById('timer');
+    
+    const timerInterval = setInterval(() => {
+        timeLeft--;
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        timerElement.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        
+        if (timeLeft < 300) {
+            timerElement.classList.add('timer-warning');
+        }
+        
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            document.getElementById('testForm').submit();
+        }
+    }, 1000);
+
+    // Track answered questions
+    const questionItems = document.querySelectorAll('.question-item');
+    const totalQuestions = questionItems.length;
+    
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+            document.getElementById('answered').textContent = answered;
+            
+            const progress = (answered / totalQuestions) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        });
+    });
+
+    // Submit confirmation
+    document.getElementById('submitTestBtn').addEventListener('click', function(e) {
+        e.preventDefault();
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        const unanswered = totalQuestions - answered;
+        
+        if (unanswered > 0) {
+            if (!confirm(`You have ${unanswered} unanswered question(s). Are you sure you want to submit?`)) {
+                return;
+            }
+        } else {
+            if (!confirm('Are you sure you want to submit the test?')) {
+                return;
+            }
+        }
+        document.getElementById('testForm').submit();
+    });
+
+    // Warn before leaving
+    let submitting = false;
+    window.addEventListener('beforeunload', function(e) {
+        if (!submitting) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+    
+    document.getElementById('testForm').addEventListener('submit', function() {
+        submitting = true;
+    });
+</script>
+{% endblock %}

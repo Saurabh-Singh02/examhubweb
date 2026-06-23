@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Test Results{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <!-- Result Summary -->
+    <div class="bg-white rounded-2xl shadow-xl p-8 mb-8">
+        <div class="text-center">
+            <div class="inline-block p-4 rounded-full 
+                {% if attempt.percentage >= 70 %}bg-green-100
+                {% elif attempt.percentage >= 40 %}bg-yellow-100
+                {% else %}bg-red-100{% endif %} mb-4">
+                <i class="fas 
+                    {% if attempt.percentage >= 70 %}fa-trophy text-green-600
+                    {% elif attempt.percentage >= 40 %}fa-smile text-yellow-600
+                    {% else %}fa-frown text-red-600{% endif %} text-4xl"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">
+                {% if attempt.percentage >= 70 %}Excellent! 🎉
+                {% elif attempt.percentage >= 40 %}Good Job! 👍
+                {% else %}Keep Practicing! 💪{% endif %}
+            </h2>
+            <p class="text-gray-500">{{ test.title }} - Completed {{ attempt.submitted_at|date:"M d, Y" }}</p>
+        </div>
+
+        <!-- Score Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+            <div class="bg-blue-50 rounded-xl p-4 text-center">
+                <p class="text-gray-600 text-sm">Score</p>
+                <p class="text-2xl font-bold text-blue-600">{{ attempt.score }}</p>
+            </div>
+            <div class="bg-green-50 rounded-xl p-4 text-center">
+                <p class="text-gray-600 text-sm">Correct</p>
+                <p class="text-2xl font-bold text-green-600">{{ correct_answers }}</p>
+            </div>
+            <div class="bg-red-50 rounded-xl p-4 text-center">
+                <p class="text-gray-600 text-sm">Wrong</p>
+                <p class="text-2xl font-bold text-red-600">{{ wrong_answers }}</p>
+            </div>
+            <div class="bg-purple-50 rounded-xl p-4 text-center">
+                <p class="text-gray-600 text-sm">Percentage</p>
+                <p class="text-2xl font-bold text-purple-600">{{ attempt.percentage }}%</p>
+            </div>
+        </div>
+
+        <!-- Performance Bar -->
+        <div class="mt-6">
+            <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-500 to-purple-600 h-4 transition-all duration-1000" 
+                     style="width: {{ attempt.percentage }}%"></div>
+            </div>
+            <div class="flex justify-between mt-1 text-xs text-gray-500">
+                <span>0%</span>
+                <span>{{ attempt.percentage }}%</span>
+                <span>100%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Performance -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <h3 class="text-lg font-semibold mb-4">Section Performance</h3>
+            <canvas id="sectionChart" class="w-full h-48"></canvas>
+        </div>
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <h3 class="text-lg font-semibold mb-4">Areas of Improvement</h3>
+            <div class="space-y-4">
+                {% for section, data in section_performance.items %}
+                    <div>
+                        <div class="flex justify-between text-sm">
+                            <span class="font-medium">{{ section }}</span>
+                            <span class="font-semibold 
+                                {% if data.percentage >= 70 %}text-green-600
+                                {% elif data.percentage >= 40 %}text-yellow-600
+                                {% else %}text-red-600{% endif %}">
+                                {{ data.percentage }}%
+                            </span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
+                            <div class="h-2 rounded-full transition-all duration-1000 
+                                {% if data.percentage >= 70 %}bg-green-600
+                                {% elif data.percentage >= 40 %}bg-yellow-600
+                                {% else %}bg-red-600{% endif %}" 
+                                style="width: {{ data.percentage }}%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">{{ data.correct }}/{{ data.total }} correct</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Solutions -->
+    <div class="bg-white rounded-xl shadow-md p-6">
+        <h3 class="text-lg font-semibold mb-4">Solutions</h3>
+        <div class="space-y-4">
+            {% for question in questions %}
+                <div class="border rounded-lg p-4 
+                    {% if question.is_correct %}border-green-200 bg-green-50
+                    {% else %}border-red-200 bg-red-50{% endif %}">
+                    <div class="flex items-start">
+                        <span class="font-bold text-gray-600 mr-2">Q{{ forloop.counter }}.</span>
+                        <div class="flex-1">
+                            <p class="font-medium">{{ question.text }}</p>
+                            
+                            <div class="mt-2 space-y-1 ml-4">
+                                {% for option in question.options %}
+                                    <div class="flex items-center space-x-2">
+                                        <span class="text-sm 
+                                            {% if option.is_correct %}text-green-600 font-bold
+                                            {% elif option.is_selected and not option.is_correct %}text-red-600 font-bold
+                                            {% elif option.is_selected %}text-blue-600
+                                            {% else %}text-gray-600{% endif %}">
+                                            {{ option.text }}
+                                            {% if option.is_correct %} ✓{% endif %}
+                                            {% if option.is_selected and not option.is_correct %} ✗{% endif %}
+                                        </span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            
+                            {% if question.explanation %}
+                                <div class="mt-2 p-3 bg-blue-50 rounded-lg">
+                                    <p class="text-sm text-gray-700">
+                                        <strong>Explanation:</strong> {{ question.explanation }}
+                                    </p>
+                                </div>
+                            {% endif %}
+                            
+                            <div class="mt-1 text-sm">
+                                <span class="font-semibold 
+                                    {% if question.is_correct %}text-green-600{% else %}text-red-600{% endif %}">
+                                    {% if question.is_correct %}✓ Correct{% else %}✗ Incorrect{% endif %}
+                                </span>
+                                <span class="text-gray-500 ml-2">Marks: {{ question.marks }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="mt-8 text-center">
+        <a href="{% url 'test_list' %}" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition">
+            <i class="fas fa-arrow-left mr-2"></i>Back to Tests
+        </a>
+        <a href="{% url 'dashboard' %}" class="ml-4 bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition">
+            <i class="fas fa-home mr-2"></i>Dashboard
+        </a>
+    </div>
+</div>
+
+<script>
+    // Section chart
+    const ctx = document.getElementById('sectionChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ section_labels|safe }},
+            datasets: [{
+                data: {{ section_percentages|safe }},
+                backgroundColor: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true
+                    }
+                }
+            },
+            cutout: '70%'
+        }
+    });
+</script>
+{% endblock %}

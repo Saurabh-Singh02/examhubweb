@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <!-- Welcome Banner -->
+    <div class="bg-gradient-to-r from-blue-500 to-blue-700 rounded-2xl p-8 mb-8 text-white">
+        <h1 class="text-3xl font-bold">Welcome back, {{ user.full_name }}! 👋</h1>
+        <p class="text-blue-100 mt-2">Ready to test your knowledge today?</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Available Tests</p>
+                    <h3 class="text-2xl font-bold">{{ available_tests }}</h3>
+                </div>
+                <div class="bg-blue-100 rounded-full p-3">
+                    <i class="fas fa-file-alt text-blue-600 text-xl"></i>
+                </div>
+            </div>
+            <a href="{% url 'test_list' %}" class="text-blue-600 text-sm hover:underline inline-block mt-2">
+                Browse Tests →
+            </a>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Attempted</p>
+                    <h3 class="text-2xl font-bold">{{ attempted_tests }}</h3>
+                </div>
+                <div class="bg-green-100 rounded-full p-3">
+                    <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                </div>
+            </div>
+            <a href="{% url 'test_history' %}" class="text-blue-600 text-sm hover:underline inline-block mt-2">
+                View History →
+            </a>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Average Score</p>
+                    <h3 class="text-2xl font-bold">{{ average_score }}%</h3>
+                </div>
+                <div class="bg-purple-100 rounded-full p-3">
+                    <i class="fas fa-chart-line text-purple-600 text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="bg-white rounded-xl shadow-md p-6">
+        <h3 class="text-lg font-semibold mb-4">Recent Tests</h3>
+        <div class="space-y-3">
+            {% for attempt in recent_attempts %}
+                <div class="flex items-center justify-between border-b pb-3">
+                    <div>
+                        <p class="font-medium">{{ attempt.test.title }}</p>
+                        <p class="text-sm text-gray-500">{{ attempt.submitted_at|date:"M d, Y" }}</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm font-semibold 
+                            {% if attempt.percentage >= 70 %}text-green-600
+                            {% elif attempt.percentage >= 40 %}text-yellow-600
+                            {% else %}text-red-600{% endif %}">
+                            {{ attempt.percentage }}%
+                        </span>
+                        <a href="{% url 'test_result' attempt.id %}" 
+                           class="text-blue-600 hover:underline text-sm">View Details</a>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-gray-500 text-center py-4">No tests attempted yet</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

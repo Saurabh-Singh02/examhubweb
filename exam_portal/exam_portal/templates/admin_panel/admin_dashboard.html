@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
+            <p class="text-gray-600 mt-1">Manage your exam platform</p>
+        </div>
+        <div class="flex items-center space-x-2">
+            <span class="text-sm text-gray-500">Welcome back,</span>
+            <span class="font-semibold">{{ user.full_name }}</span>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Total Tests</p>
+                    <h3 class="text-2xl font-bold text-gray-800">{{ total_tests }}</h3>
+                </div>
+                <div class="bg-blue-100 rounded-full p-3">
+                    <i class="fas fa-file-alt text-blue-600 text-xl"></i>
+                </div>
+            </div>
+            <a href="{% url 'manage_tests' %}" class="text-blue-600 text-sm hover:underline inline-block mt-2">
+                Manage Tests →
+            </a>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Total Users</p>
+                    <h3 class="text-2xl font-bold text-gray-800">{{ total_users }}</h3>
+                </div>
+                <div class="bg-green-100 rounded-full p-3">
+                    <i class="fas fa-users text-green-600 text-xl"></i>
+                </div>
+            </div>
+            <a href="{% url 'manage_users' %}" class="text-blue-600 text-sm hover:underline inline-block mt-2">
+                Manage Users →
+            </a>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Total Questions</p>
+                    <h3 class="text-2xl font-bold text-gray-800">{{ total_questions }}</h3>
+                </div>
+                <div class="bg-purple-100 rounded-full p-3">
+                    <i class="fas fa-question-circle text-purple-600 text-xl"></i>
+                </div>
+            </div>
+            {% if default_section_id %}
+                <a href="{% url 'manage_questions' section_id=default_section_id %}" class="text-blue-600 text-sm hover:underline inline-block mt-2">
+                    Manage Questions →
+                </a>
+            {% else %}
+                <span class="text-gray-400 text-sm inline-block mt-2 cursor-not-allowed" title="No sections available to manage questions">
+                    No sections available
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Total Attempts</p>
+                    <h3 class="text-2xl font-bold text-gray-800">{{ total_attempts }}</h3>
+                </div>
+                <div class="bg-yellow-100 rounded-full p-3">
+                    <i class="fas fa-chart-bar text-yellow-600 text-xl"></i>
+                </div>
+            </div>
+            <a href="{% url 'view_all_results' %}" class="text-blue-600 text-sm hover:underline inline-block mt-2">
+                View Results →
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <a href="{% url 'create_test' %}" 
+           class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4 rounded-xl hover:shadow-lg transition text-center">
+            <i class="fas fa-plus-circle text-2xl mb-2 block"></i>
+            <span class="text-sm font-medium">Create Test</span>
+        </a>
+        <a href="{% url 'manage_tests' %}" 
+           class="bg-gradient-to-r from-green-500 to-green-600 text-white p-4 rounded-xl hover:shadow-lg transition text-center">
+            <i class="fas fa-edit text-2xl mb-2 block"></i>
+            <span class="text-sm font-medium">Manage Tests</span>
+        </a>
+        <a href="{% url 'manage_users' %}" 
+           class="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-4 rounded-xl hover:shadow-lg transition text-center">
+            <i class="fas fa-user-cog text-2xl mb-2 block"></i>
+            <span class="text-sm font-medium">Manage Users</span>
+        </a>
+        <a href="{% url 'view_all_results' %}" 
+           class="bg-gradient-to-r from-orange-500 to-orange-600 text-white p-4 rounded-xl hover:shadow-lg transition text-center">
+            <i class="fas fa-chart-line text-2xl mb-2 block"></i>
+            <span class="text-sm font-medium">View Results</span>
+        </a>
+    </div>
+
+    <!-- Recent Activity Chart -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Weekly Activity</h3>
+            <canvas id="activityChart" class="w-full h-48"></canvas>
+        </div>
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Recent Activity</h3>
+            <div class="space-y-3">
+                {% for activity in recent_activities|slice:":5" %}
+                    <div class="flex items-center justify-between border-b pb-2">
+                        <div>
+                            <p class="text-sm font-medium">{{ activity.user.get_full_name|default:activity.user.email }}</p>
+                            <p class="text-xs text-gray-500">Attempted: {{ activity.test.title }}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-semibold {% if activity.percentage >= 70 %}text-green-600{% elif activity.percentage >= 40 %}text-yellow-600{% else %}text-red-600{% endif %}">
+                                {{ activity.percentage }}%
+                            </span>
+                            <span class="text-xs text-gray-400 block">{{ activity.submitted_at|timesince }} ago</span>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-gray-500 text-center py-4">No recent activity</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('activityChart').getContext('2d');
+        const labels = {{ activity_labels|default:'[]'|safe }};
+        const data = {{ activity_data|default:'[]'|safe }};
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels.length ? labels : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Tests Taken',
+                    data: data.length ? data : [0, 0, 0, 0, 0, 0, 0],
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

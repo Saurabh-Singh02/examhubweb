@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Bulk Upload Questions{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl shadow-md p-8">
+        <div class="flex items-center justify-between mb-6">
+            <h1 class="text-2xl font-bold">Bulk Upload Questions</h1>
+            <a href="{% url 'manage_questions' section.id %}" class="text-blue-600 hover:underline">
+                <i class="fas fa-arrow-left mr-1"></i>Back to Questions
+            </a>
+        </div>
+
+        <div class="mb-6 p-4 bg-blue-50 rounded-lg">
+            <h3 class="font-semibold text-blue-800">Upload Format Instructions</h3>
+            <p class="text-sm text-blue-700 mt-2">
+                Upload an Excel (.xlsx) or CSV file with the following columns:
+            </p>
+            <ul class="list-disc list-inside text-sm text-blue-700 mt-2 space-y-1">
+                <li><strong>question_text</strong> - The question content</li>
+                <li><strong>marks</strong> - Marks for this question (default: 1)</li>
+                <li><strong>option_a</strong> - Option A text</li>
+                <li><strong>option_b</strong> - Option B text</li>
+                <li><strong>option_c</strong> - Option C text</li>
+                <li><strong>option_d</strong> - Option D text</li>
+                <li><strong>correct_answer</strong> - 'a', 'b', 'c', or 'd'</li>
+                <li><strong>explanation</strong> - Explanation for the answer (optional)</li>
+            </ul>
+            <div class="mt-2">
+                <a href="#" class="text-blue-600 hover:underline text-sm">
+                    <i class="fas fa-download mr-1"></i>Download Sample Template
+                </a>
+            </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="mb-4">
+                <label class="block text-gray-700 font-medium mb-2">Select File</label>
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-500 transition">
+                    <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                    <p class="text-gray-600">Drag and drop or click to upload</p>
+                    <input type="file" name="file" accept=".xlsx,.xls,.csv" class="mt-4 block w-full text-sm text-gray-500
+                        file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0
+                        file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700
+                        hover:file:bg-blue-100" required>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <button type="submit" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition">
+                    <i class="fas fa-upload mr-2"></i>Upload Questions
+                </button>
+                <a href="{% url 'manage_questions' section.id %}" class="text-gray-600 hover:text-gray-800">
+                    Cancel
+                </a>
+            </div>
+        </form>
+
+        {% if form.errors %}
+            <div class="mt-4 p-4 bg-red-50 rounded-lg">
+                <p class="text-red-600">Please correct the errors below:</p>
+                {{ form.errors }}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

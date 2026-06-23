@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Available Tests{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Available Tests</h1>
+            <p class="text-gray-600 mt-1">Choose a test to start your learning journey</p>
+        </div>
+        <div class="mt-4 md:mt-0">
+            <div class="flex items-center space-x-2 bg-white rounded-lg shadow-sm px-4 py-2">
+                <i class="fas fa-search text-gray-400"></i>
+                <input type="text" id="searchInput" placeholder="Search tests..." 
+                       class="border-0 focus:ring-0 focus:outline-none w-48 md:w-64">
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white rounded-xl shadow-md p-4 mb-6">
+        <div class="flex flex-wrap items-center gap-4">
+            <select id="categoryFilter" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                <option value="">All Categories</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+            <select id="sortFilter" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                <option value="-created_at">Newest First</option>
+                <option value="title">Alphabetical</option>
+                <option value="-total_marks">Most Marks</option>
+            </select>
+            <button id="applyFilters" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">
+                Apply Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- Tests Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="testGrid">
+        {% for test in tests %}
+            <div class="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-3">
+                        <h3 class="text-xl font-bold text-gray-800 group-hover:text-blue-600 transition">
+                            {{ test.title }}
+                        </h3>
+                        <span class="text-xs px-2 py-1 rounded-full 
+                            {% if test.difficulty == 'easy' %}bg-green-100 text-green-600
+                            {% elif test.difficulty == 'medium' %}bg-yellow-100 text-yellow-600
+                            {% else %}bg-red-100 text-red-600{% endif %}">
+                            {{ test.get_difficulty_display }}
+                        </span>
+                    </div>
+                    
+                    <p class="text-gray-600 text-sm mb-4 line-clamp-2">{{ test.description|truncatewords:20 }}</p>
+                    
+                    <div class="flex items-center justify-between text-sm text-gray-500 mb-4">
+                        <div class="flex items-center">
+                            <i class="fas fa-clock mr-1"></i>
+                            <span>{{ test.duration }} min</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-star mr-1"></i>
+                            <span>{{ test.total_marks }} marks</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-question-circle mr-1"></i>
+                            <span>{{ test.get_questions_count }} Qs</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs text-gray-500">By {{ test.created_by.full_name|default:"Admin" }}</span>
+                        </div>
+                        <a href="{% url 'take_test' test.id %}" 
+                           class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm">
+                            <i class="fas fa-play mr-1"></i>Start
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-span-3 text-center py-12">
+                <i class="fas fa-folder-open text-4xl text-gray-400 mb-4"></i>
+                <p class="text-gray-500 text-lg">No tests available at the moment</p>
+                <p class="text-gray-400 text-sm">Check back later for new tests</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if tests.has_other_pages %}
+        <div class="flex justify-center mt-8">
+            <nav class="flex items-center space-x-2">
+                {% if tests.has_previous %}
+                    <a href="?page={{ tests.previous_page_number }}" 
+                       class="px-4 py-2 border rounded-lg hover:bg-gray-50 transition">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                {% endif %}
+                
+                {% for num in tests.paginator.page_range %}
+                    {% if tests.number == num %}
+                        <span class="px-4 py-2 bg-blue-600 text-white rounded-lg">{{ num }}</span>
+                    {% elif num > tests.number|add:'-3' and num < tests.number|add:'3' %}
+                        <a href="?page={{ num }}" 
+                           class="px-4 py-2 border rounded-lg hover:bg-gray-50 transition">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if tests.has_next %}
+                    <a href="?page={{ tests.next_page_number }}" 
+                       class="px-4 py-2 border rounded-lg hover:bg-gray-50 transition">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                {% endif %}
+            </nav>
+        </div>
+    {% endif %}
+</div>
+
+{% block extra_js %}
+<script>
+    // Search functionality
+    document.getElementById('searchInput').addEventListener('keyup', function() {
+        const searchTerm = this.value.toLowerCase();
+        const testCards = document.querySelectorAll('#testGrid > div');
+        
+        testCards.forEach(card => {
+            const title = card.querySelector('h3').textContent.toLowerCase();
+            const description = card.querySelector('p').textContent.toLowerCase();
+            
+            if (title.includes(searchTerm) || description.includes(searchTerm)) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %}
